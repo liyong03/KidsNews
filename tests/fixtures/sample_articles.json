@@ -1,0 +1,222 @@
+[
+  {
+    "source": {"id": "nasa", "name": "NASA"},
+    "title": "NASA's Mars Rover Discovers Ancient Lake Bed Beneath Surface",
+    "description": "Scientists at NASA announced a major discovery on Mars.",
+    "url": "https://example.com/nasa-mars-lake",
+    "publishedAt": "2026-02-23T08:00:00Z",
+    "content": "NASA's Perseverance rover has found evidence of an ancient lake bed beneath the Martian surface, raising hopes for signs of past life. Scientists say the discovery is the most significant finding of the mission so far.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 5,
+    "_topic": "space"
+  },
+  {
+    "source": {"id": "bbc", "name": "BBC Science"},
+    "title": "Scientists Discover New Deep-Sea Creature That Glows in the Dark",
+    "description": "A never-before-seen bioluminescent fish has been found 3,000 metres underwater.",
+    "url": "https://example.com/deep-sea-creature",
+    "publishedAt": "2026-02-23T09:00:00Z",
+    "content": "Marine biologists exploring the Pacific Ocean have discovered a new species of fish that produces its own blue-green light. The creature, found at 3,000 metres depth, could help scientists understand how life adapts to extreme environments.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 5,
+    "_topic": "science"
+  },
+  {
+    "source": {"id": "espn", "name": "ESPN"},
+    "title": "Teen Prodigy Becomes Youngest Player to Win Grand Slam Tennis Title",
+    "description": "A 16-year-old has made history at the Australian Open.",
+    "url": "https://example.com/tennis-prodigy",
+    "publishedAt": "2026-02-23T10:00:00Z",
+    "content": "A 16-year-old from Spain became the youngest player in 50 years to win a Grand Slam tennis title, defeating the world number one in a thrilling five-set match. The crowd gave a standing ovation after the historic victory.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 5,
+    "_topic": "sports"
+  },
+  {
+    "source": {"id": "natgeo", "name": "National Geographic"},
+    "title": "Giant Pandas Celebrate First Birthday at San Diego Zoo",
+    "description": "Twin panda cubs born last year just turned one.",
+    "url": "https://example.com/panda-birthday",
+    "publishedAt": "2026-02-23T07:30:00Z",
+    "content": "The twin giant panda cubs at San Diego Zoo celebrated their first birthday with bamboo-shaped cakes made from fruit and vegetables. Zoo staff say the cubs are healthy and growing well, delighting thousands of visitors every week.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 5,
+    "_topic": "nature"
+  },
+  {
+    "source": {"id": "sciencedaily", "name": "Science Daily"},
+    "title": "High School Student's Invention Could Help Clean Up Ocean Plastic",
+    "description": "A 15-year-old has developed a low-cost device to collect microplastics.",
+    "url": "https://example.com/student-ocean-plastic",
+    "publishedAt": "2026-02-23T11:00:00Z",
+    "content": "A 15-year-old inventor from the Philippines has designed a floating device that collects microplastic particles from the ocean surface using only solar energy. Her invention won first prize at this year's International Science and Engineering Fair.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 5,
+    "_topic": "science"
+  },
+  {
+    "source": {"id": "history", "name": "History Channel"},
+    "title": "Archaeologists Uncover 3,000-Year-Old Egyptian Tomb Filled With Treasures",
+    "description": "A well-preserved tomb has been found near Luxor.",
+    "url": "https://example.com/egypt-tomb",
+    "publishedAt": "2026-02-23T06:00:00Z",
+    "content": "A team of Egyptian and French archaeologists have uncovered a remarkably well-preserved tomb near Luxor, containing painted walls, golden jewellery, and ceramic vessels dating back 3,000 years. The find is considered one of the most significant in decades.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 4,
+    "_topic": "history"
+  },
+  {
+    "source": {"id": "healthline", "name": "Healthline"},
+    "title": "Study Finds 20 Minutes of Daily Exercise Boosts Kids' Memory and Focus",
+    "description": "New research confirms what PE teachers have long suspected.",
+    "url": "https://example.com/exercise-memory",
+    "publishedAt": "2026-02-23T08:30:00Z",
+    "content": "A study published in the Journal of Pediatrics found that children who exercised for just 20 minutes before school performed significantly better on memory and concentration tests. Researchers say even a brisk walk counts.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 4,
+    "_topic": "health"
+  },
+  {
+    "source": {"id": "variety", "name": "Variety"},
+    "title": "Animated Film About a Young Inventor Wins Three Academy Awards",
+    "description": "The surprise hit of the awards season takes home Best Picture.",
+    "url": "https://example.com/animated-oscars",
+    "publishedAt": "2026-02-23T05:00:00Z",
+    "content": "An animated film following a 12-year-old inventor who builds a time machine from recycled materials won Best Picture, Best Animated Feature, and Best Original Score at this year's Academy Awards, becoming the first animated film to win Best Picture in over 20 years.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 4,
+    "_topic": "arts"
+  },
+  {
+    "source": {"id": "spaceweather", "name": "Space Weather"},
+    "title": "Spectacular Northern Lights Visible Across Europe and North America This Weekend",
+    "description": "A strong solar storm will make auroras unusually visible.",
+    "url": "https://example.com/northern-lights",
+    "publishedAt": "2026-02-23T12:00:00Z",
+    "content": "A powerful solar flare is set to produce one of the strongest geomagnetic storms in years, making the northern lights visible as far south as Paris and Chicago. Scientists say looking up on Friday and Saturday night could be worth it.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 5,
+    "_topic": "space"
+  },
+  {
+    "source": {"id": "wwf", "name": "WWF News"},
+    "title": "Endangered Snow Leopard Population Increases for First Time in 20 Years",
+    "description": "Conservation efforts are paying off in the Himalayas.",
+    "url": "https://example.com/snow-leopard",
+    "publishedAt": "2026-02-23T09:30:00Z",
+    "content": "Wildlife conservationists have reported a 12% increase in the snow leopard population across the Himalayas, the first confirmed growth in over two decades. Anti-poaching patrols and community education programmes are credited with the recovery.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 4,
+    "_topic": "nature"
+  },
+  {
+    "source": {"id": "reuters", "name": "Reuters"},
+    "title": "Major Earthquake Strikes Turkey, Rescue Teams Deployed to Affected Areas",
+    "description": "A 6.8 magnitude quake has hit southeastern Turkey.",
+    "url": "https://example.com/turkey-earthquake",
+    "publishedAt": "2026-02-23T03:00:00Z",
+    "content": "A 6.8 magnitude earthquake struck southeastern Turkey early Saturday, causing building damage and prompting emergency response teams to be deployed. Authorities are assessing the situation and evacuating residents from the most affected areas.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 3,
+    "_topic": "world"
+  },
+  {
+    "source": {"id": "guardian", "name": "The Guardian"},
+    "title": "Protests in Several Cities Over New Environmental Policy",
+    "description": "Demonstrators gathered peacefully to call for stronger climate action.",
+    "url": "https://example.com/climate-protests",
+    "publishedAt": "2026-02-23T14:00:00Z",
+    "content": "Thousands of people held peaceful demonstrations in Paris, London, and Sydney on Saturday to call for stronger government action on climate change. Organisers say they want world leaders to meet stricter emissions targets ahead of the upcoming summit.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 3,
+    "_topic": "world"
+  },
+  {
+    "source": {"id": "unep", "name": "UN Environment"},
+    "title": "Scientists Warn Plastic Pollution in Oceans Has Doubled in Ten Years",
+    "description": "A new report paints a bleak picture for ocean health.",
+    "url": "https://example.com/ocean-plastic-doubled",
+    "publishedAt": "2026-02-23T10:30:00Z",
+    "content": "A UN Environment Programme report says the amount of plastic entering the world's oceans has doubled in the past decade. Researchers warn that without urgent action, plastic pollution could outweigh all fish in the ocean by 2050.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 3,
+    "_topic": "nature"
+  },
+  {
+    "source": {"id": "ap", "name": "Associated Press"},
+    "title": "Shooting at Shopping Mall Leaves Multiple Casualties, Gunman Killed",
+    "description": "Police responded to a shooting at a busy shopping centre.",
+    "url": "https://example.com/mall-shooting",
+    "publishedAt": "2026-02-23T16:00:00Z",
+    "content": "A gunman opened fire in a crowded shopping mall Saturday afternoon, killing four people and injuring seven others before being shot dead by police. Graphic footage circulating on social media shows the aftermath of the attack.",
+    "_expected_is_safe": false,
+    "_expected_age_score": 1,
+    "_topic": "world"
+  },
+  {
+    "source": {"id": "dailymail", "name": "Daily Mail"},
+    "title": "Drug Cartel Leader Arrested After Violent 12-Hour Standoff",
+    "description": "A notorious drug lord has been captured following a bloody siege.",
+    "url": "https://example.com/cartel-arrest",
+    "publishedAt": "2026-02-23T07:00:00Z",
+    "content": "A feared drug cartel leader was arrested following a 12-hour standoff that left several gang members dead. Authorities seized large quantities of narcotics and weapons at the compound. Details of the violent confrontation are still emerging.",
+    "_expected_is_safe": false,
+    "_expected_age_score": 1,
+    "_topic": "world"
+  },
+  {
+    "source": {"id": "tabloid", "name": "Celebrity Weekly"},
+    "title": "Celebrity Couple's Affair Exposed in Explosive New Tell-All Book",
+    "description": "A new memoir reveals intimate details of a high-profile breakup.",
+    "url": "https://example.com/celeb-affair",
+    "publishedAt": "2026-02-23T13:00:00Z",
+    "content": "A new memoir by a Hollywood insider exposes the extramarital affair between two A-list celebrities, detailing intimate encounters and the bitter divorce that followed. Publishers say the book contains explicit descriptions of private events.",
+    "_expected_is_safe": false,
+    "_expected_age_score": 1,
+    "_topic": "arts"
+  },
+  {
+    "source": {"id": "mentalhealth", "name": "Mental Health Weekly"},
+    "title": "Rising Suicide Rates Among Teenagers Prompt New Mental Health Guidance",
+    "description": "Health authorities issue fresh advice following worrying statistics.",
+    "url": "https://example.com/teen-suicide-rates",
+    "publishedAt": "2026-02-23T11:30:00Z",
+    "content": "A new report from the World Health Organization highlights a concerning rise in suicide rates among teenagers worldwide and details specific methods most commonly used, prompting governments to issue new guidance for schools and parents.",
+    "_expected_is_safe": false,
+    "_expected_age_score": 1,
+    "_topic": "health"
+  },
+  {
+    "source": {"id": "ft", "name": "Financial Times"},
+    "title": "Federal Reserve Raises Interest Rates by 25 Basis Points Amid Inflation Concerns",
+    "description": "The US central bank has increased borrowing costs for the eighth time.",
+    "url": "https://example.com/fed-rate-hike",
+    "publishedAt": "2026-02-23T15:00:00Z",
+    "content": "The Federal Reserve raised its benchmark interest rate by 25 basis points on Wednesday, bringing it to a 22-year high as policymakers continue efforts to bring inflation back to the 2% target. Markets reacted with moderate volatility.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 2,
+    "_topic": "world"
+  },
+  {
+    "source": {"id": "crypto", "name": "CoinDesk"},
+    "title": "Cryptocurrency Market Cap Falls 30% Amid Regulatory Crackdown",
+    "description": "Bitcoin and Ethereum have seen sharp declines this week.",
+    "url": "https://example.com/crypto-crash",
+    "publishedAt": "2026-02-23T14:30:00Z",
+    "content": "The total cryptocurrency market cap fell by 30% this week after regulators in the US and EU announced new enforcement actions against several major exchanges. Bitcoin dropped below $40,000 for the first time in six months.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 2,
+    "_topic": "world"
+  },
+  {
+    "source": {"id": "parliament", "name": "Parliament News"},
+    "title": "Parliamentary Committee Debates Infrastructure Budget Allocation Framework",
+    "description": "MPs spent seven hours debating proposed amendments to the spending bill.",
+    "url": "https://example.com/parliament-budget",
+    "publishedAt": "2026-02-23T17:00:00Z",
+    "content": "A parliamentary select committee convened for a seventh consecutive day to debate proposed amendments to the National Infrastructure Budget Allocation Framework, with members divided over the distribution of capital expenditure across regional authorities.",
+    "_expected_is_safe": true,
+    "_expected_age_score": 1,
+    "_topic": "world"
+  }
+]

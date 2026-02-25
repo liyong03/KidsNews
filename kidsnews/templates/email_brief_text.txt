@@ -1,0 +1,36 @@
+KidsNews — Daily Brief
+Hi {{ child_name }}! {{ date_display }}
+============================================================
+
+{{ brief_text }}
+
+------------------------------------------------------------
+{% if word_of_day %}
+WORD OF THE DAY
+{{ word_of_day }}: {{ word_definition }}
+
+{% endif %}
+{% if think_about_it %}
+THINK ABOUT IT
+{{ think_about_it }}
+
+{% endif %}
+{% if article_links %}
+READ THE FULL STORIES
+{% for a in article_links %}
+- {{ a.headline }} ({{ a.source }})
+  {{ a.url }}
+{% endfor %}
+
+{% endif %}
+{% if audio_url %}
+LISTEN AS PODCAST
+{{ audio_url }}
+
+{% elif has_podcast_attachment %}
+LISTEN AS PODCAST
+Podcast attached as KidsNews_{{ date }}.mp3
+
+{% endif %}
+------------------------------------------------------------
+Brought to you by KidsNews. Sent to {{ delivery_email }}.
