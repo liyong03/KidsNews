@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — KidsNews Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+
+  <div class="bg-white rounded-2xl shadow-lg p-8 w-full max-w-sm">
+    <div class="text-center mb-6">
+      <p class="text-3xl mb-1">📰</p>
+      <h1 class="text-2xl font-bold text-blue-800">KidsNews Admin</h1>
+      <p class="text-sm text-gray-500 mt-1">Create a parent account</p>
+    </div>
+
+    {% if error %}
+    <div class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-4">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('admin.register_post') }}">
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1" for="full_name">Full Name</label>
+        <input id="full_name" type="text" name="full_name" required autofocus
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                      focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1" for="email">Email</label>
+        <input id="email" type="email" name="email" required
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                      focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-gray-700 mb-1" for="password">Password</label>
+        <input id="password" type="password" name="password" required minlength="8"
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                      focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <p class="text-xs text-gray-400 mt-1">At least 8 characters.</p>
+      </div>
+
+      <button type="submit"
+              class="w-full bg-blue-800 hover:bg-blue-700 text-white font-semibold
+                     rounded-lg py-2.5 text-sm transition-colors">
+        Create Account
+      </button>
+    </form>
+
+    <p class="text-center text-sm text-gray-500 mt-5">
+      Already have an account?
+      <a href="{{ url_for('admin.login_get') }}" class="text-blue-700 hover:underline font-medium">
+        Sign in
+      </a>
+    </p>
+  </div>
+
+</body>
+</html>

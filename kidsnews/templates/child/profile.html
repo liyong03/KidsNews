@@ -1,0 +1,55 @@
+{% extends "child/base.html" %}
+{% block title %}My Profile — KidsNews{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+  <h2 class="text-2xl font-bold text-gray-800">Hey, {{ child.name }}! 👋</h2>
+  <a href="{{ url_for('child_ui.edit_get') }}"
+     class="inline-flex items-center gap-1 text-sm bg-emerald-100 hover:bg-emerald-200
+            text-emerald-800 font-medium rounded-lg px-3 py-1.5 transition-colors">
+    ✏️ Edit
+  </a>
+</div>
+
+<!-- Profile card -->
+<div class="bg-white rounded-2xl shadow p-6 mb-5">
+  <div class="flex items-center gap-4">
+    <div class="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center text-2xl">
+      🧒
+    </div>
+    <div>
+      <p class="text-lg font-bold text-gray-800">{{ child.name }}</p>
+      <p class="text-sm text-gray-500">Age {{ child.age }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- Topics card -->
+<div class="bg-white rounded-2xl shadow p-6">
+  <div class="flex justify-between items-center mb-4">
+    <p class="text-sm font-semibold uppercase tracking-wide text-gray-400">My Topics</p>
+    <a href="{{ url_for('child_ui.edit_get') }}"
+       class="text-xs text-emerald-600 hover:underline">Change</a>
+  </div>
+
+  {% if topics %}
+  <div class="flex flex-wrap gap-2">
+    {% for t in topics %}
+    <span class="bg-emerald-100 text-emerald-800 text-sm font-medium rounded-full px-4 py-1.5">
+      {{ t.label }}
+    </span>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-sm text-gray-400 italic">No topics chosen yet.</p>
+  <a href="{{ url_for('child_ui.edit_get') }}"
+     class="inline-block mt-2 text-sm text-emerald-600 hover:underline font-medium">
+    Pick your topics →
+  </a>
+  {% endif %}
+</div>
+
+<p class="text-center text-xs text-gray-400 mt-6">
+  Your daily brief arrives every morning in your inbox. 📬
+</p>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "admin/base.html" %}
+{% block title %}Add Child — KidsNews Admin{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{{ url_for('admin.dashboard') }}"
+     class="text-sm text-blue-700 hover:underline">&larr; Back to dashboard</a>
+  <h2 class="text-2xl font-bold text-gray-800 mt-2">Add a Child</h2>
+</div>
+
+{% if error %}
+<div class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-5">
+  {{ error }}
+</div>
+{% endif %}
+
+<div class="bg-white rounded-2xl shadow p-6">
+  <form method="POST" action="{{ url_for('admin.child_new_post') }}">
+
+    <!-- Name -->
+    <div class="mb-5">
+      <label class="block text-sm font-medium text-gray-700 mb-1" for="name">Name</label>
+      <input id="name" type="text" name="name" required autofocus
+             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                    focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <!-- Age -->
+    <div class="mb-5">
+      <label class="block text-sm font-medium text-gray-700 mb-1" for="age">Age</label>
+      <select id="age" name="age"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                     focus:outline-none focus:ring-2 focus:ring-blue-500">
+        {% for a in range(6, 15) %}
+        <option value="{{ a }}">{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Delivery email -->
+    <div class="mb-5">
+      <label class="block text-sm font-medium text-gray-700 mb-1" for="delivery_email">
+        Delivery Email
+      </label>
+      <input id="delivery_email" type="email" name="delivery_email" required
+             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                    focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <p class="text-xs text-gray-400 mt-1">The address the daily brief is sent to.</p>
+    </div>
+
+    <!-- Timezone -->
+    <div class="mb-5">
+      <label class="block text-sm font-medium text-gray-700 mb-1" for="timezone">Timezone</label>
+      <select id="timezone" name="timezone"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                     focus:outline-none focus:ring-2 focus:ring-blue-500">
+        {% for tz in timezones %}
+        <option value="{{ tz }}">{{ tz }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Topics -->
+    <div class="mb-6">
+      <p class="block text-sm font-medium text-gray-700 mb-2">Topics</p>
+      <div class="grid grid-cols-2 gap-y-2 gap-x-4">
+        {% for topic in all_topics %}
+        <label class="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer group">
+          <input type="checkbox" name="topics" value="{{ topic.slug }}"
+                 class="w-4 h-4 rounded border-gray-300 text-blue-600
+                        focus:ring-blue-500 cursor-pointer">
+          <span class="group-hover:text-blue-700 transition-colors">{{ topic.label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Password (optional) -->
+    <div class="mb-8 border-t border-gray-100 pt-6">
+      <label class="block text-sm font-medium text-gray-700 mb-1" for="password">
+        Child Login Password
+        <span class="text-gray-400 font-normal">(optional)</span>
+      </label>
+      <input id="password" type="password" name="password" minlength="8"
+             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                    focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <p class="text-xs text-gray-400 mt-1">
+        Lets your child log in at <strong>/child/login</strong> to update their own name and topics.
+        At least 8 characters. You can set or change it later from the edit page.
+      </p>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-4 pt-2 border-t border-gray-100">
+      <button type="submit"
+              class="bg-blue-800 hover:bg-blue-700 text-white font-semibold
+                     rounded-lg px-6 py-2.5 text-sm transition-colors">
+        Add Child
+      </button>
+      <a href="{{ url_for('admin.dashboard') }}"
+         class="text-sm text-gray-500 hover:text-gray-700 underline transition-colors">
+        Cancel
+      </a>
+    </div>
+
+  </form>
+</div>
+{% endblock %}

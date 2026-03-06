@@ -29,9 +29,10 @@ CREATE TABLE IF NOT EXISTS children (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     parent_id      INTEGER NOT NULL REFERENCES parents(id) ON DELETE CASCADE,
     name           TEXT    NOT NULL,
-    age            INTEGER NOT NULL CHECK(age BETWEEN 10 AND 14),
+    age            INTEGER NOT NULL CHECK(age BETWEEN 6 AND 14),
     delivery_email TEXT    NOT NULL,
     timezone       TEXT    NOT NULL DEFAULT 'America/New_York',
+    password_hash  TEXT,
     is_active      INTEGER NOT NULL DEFAULT 1,
     created_at     TEXT    NOT NULL DEFAULT (datetime('now'))
 );

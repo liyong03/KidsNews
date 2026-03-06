@@ -28,8 +28,8 @@ REQUIRED_TABLES = {
 }
 
 EXPECTED_TOPIC_SLUGS = {
-    "science", "sports", "world", "nature",
-    "space", "arts", "history", "health",
+    "space", "animals", "science", "technology", "environment",
+    "history", "sports", "arts", "world", "health", "inventions", "oceans",
 }
 
 VALID_ENV = {
@@ -166,7 +166,7 @@ class TestDatabaseInit:
             conn = sqlite3.connect(db_path)
             count = conn.execute("SELECT COUNT(*) FROM topics").fetchone()[0]
             conn.close()
-            assert count == 8
+            assert count == 12
         finally:
             os.unlink(db_path)
 
@@ -181,7 +181,7 @@ class TestDatabaseInit:
             conn = sqlite3.connect(db_path)
             count = conn.execute("SELECT COUNT(*) FROM topics").fetchone()[0]
             conn.close()
-            assert count == 8  # still 8, not 16
+            assert count == 12  # still 12, not 24
         finally:
             os.unlink(db_path)
 

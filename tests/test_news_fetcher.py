@@ -31,9 +31,12 @@ def _make_mock_client(articles: list[dict]) -> MagicMock:
 
 class TestTopicQueries:
 
-    def test_all_eight_slugs_covered(self):
+    def test_all_slugs_covered(self):
         from kidsnews.pipeline.news_fetcher import NewsFetcher
-        expected = {"science", "sports", "world", "nature", "space", "arts", "history", "health"}
+        expected = {
+            "space", "animals", "science", "technology", "environment",
+            "history", "sports", "arts", "world", "health", "inventions", "oceans",
+        }
         assert set(NewsFetcher.TOPIC_QUERIES.keys()) == expected
 
     def test_space_query_contains_nasa(self):

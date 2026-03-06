@@ -287,3 +287,207 @@ class TestTestSend:
         c, _ = client
         resp = c.post("/api/children/1/test-send")
         assert resp.status_code == 401
+
+
+# ─────────────────────────────────────────────────────────────
+# Child password management (via parent)
+# ─────────────────────────────────────────────────────────────
+
+class TestChildPassword:
+    def test_create_child_with_password_stores_hash(self, client, app):
+        c, db_path = client
+        _register(c)
+        resp = c.post("/api/children", json={
+            "name": "Sam", "age": 11,
+            "delivery_email": "sam@test.com",
+            "topics": ["science"],
+            "password": "kidpass99",
+        })
+        assert resp.status_code == 201
+        from kidsnews.database.db import get_db
+        with get_db(db_path) as conn:
+            row = conn.execute(
+                "SELECT password_hash FROM children WHERE delivery_email = ?",
+                ("sam@test.com",),
+            ).fetchone()
+        assert row["password_hash"] is not None
+
+    def test_create_child_without_password_has_no_hash(self, client, app):
+        c, db_path = client
+        _register(c)
+        _create_child(c)
+        from kidsnews.database.db import get_db
+        with get_db(db_path) as conn:
+            row = conn.execute(
+                "SELECT password_hash FROM children WHERE delivery_email = ?",
+                ("alex@test.com",),
+            ).fetchone()
+        assert row["password_hash"] is None
+
+    def test_create_child_short_password_returns_400(self, client):
+        c, _ = client
+        _register(c)
+        resp = c.post("/api/children", json={
+            "name": "Sam", "age": 11,
+            "delivery_email": "sam@test.com",
+            "password": "short",
+        })
+        assert resp.status_code == 400
+
+    def test_update_child_sets_password(self, client, app):
+        c, db_path = client
+        _register(c)
+        child_id = _create_child(c).get_json()["id"]
+        resp = c.put(f"/api/children/{child_id}", json={"password": "newpass99"})
+        assert resp.status_code == 200
+        from kidsnews.database.db import get_db
+        with get_db(db_path) as conn:
+            row = conn.execute(
+                "SELECT password_hash FROM children WHERE id = ?", (child_id,),
+            ).fetchone()
+        assert row["password_hash"] is not None
+
+    def test_update_child_short_password_returns_400(self, client):
+        c, _ = client
+        _register(c)
+        child_id = _create_child(c).get_json()["id"]
+        resp = c.put(f"/api/children/{child_id}", json={"password": "abc"})
+        assert resp.status_code == 400
+
+
+# ─────────────────────────────────────────────────────────────
+# Child auth — /api/child/login, /logout, /me
+# ─────────────────────────────────────────────────────────────
+
+def _setup_child_with_password(client, password="kidpass99"):
+    """Register parent, create child with password, return child delivery_email."""
+    _register(client)
+    client.post("/api/children", json={
+        "name": "Alex", "age": 12,
+        "delivery_email": "alex@kids.com",
+        "topics": ["science", "space"],
+        "password": password,
+    })
+    return "alex@kids.com"
+
+
+class TestChildAuth:
+    def test_child_login_success(self, client):
+        c, _ = client
+        _setup_child_with_password(c)
+        resp = c.post("/api/child/login", json={
+            "delivery_email": "alex@kids.com", "password": "kidpass99",
+        })
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert "id" in data
+        assert data["name"] == "Alex"
+
+    def test_child_login_wrong_password_returns_401(self, client):
+        c, _ = client
+        _setup_child_with_password(c)
+        resp = c.post("/api/child/login", json={
+            "delivery_email": "alex@kids.com", "password": "wrongpass",
+        })
+        assert resp.status_code == 401
+
+    def test_child_login_unknown_email_returns_401(self, client):
+        c, _ = client
+        _register(c)
+        resp = c.post("/api/child/login", json={
+            "delivery_email": "nobody@kids.com", "password": "kidpass99",
+        })
+        assert resp.status_code == 401
+
+    def test_child_login_no_password_set_returns_403(self, client):
+        c, _ = client
+        _register(c)
+        _create_child(c, delivery_email="nopass@kids.com")
+        resp = c.post("/api/child/login", json={
+            "delivery_email": "nopass@kids.com", "password": "kidpass99",
+        })
+        assert resp.status_code == 403
+        assert "no password set" in resp.get_json()["error"]
+
+    def test_child_login_missing_fields_returns_400(self, client):
+        c, _ = client
+        resp = c.post("/api/child/login", json={"delivery_email": "x@y.com"})
+        assert resp.status_code == 400
+
+    def test_child_logout_clears_child_session(self, client):
+        c, _ = client
+        _setup_child_with_password(c)
+        c.post("/api/child/login", json={
+            "delivery_email": "alex@kids.com", "password": "kidpass99",
+        })
+        resp = c.post("/api/child/logout")
+        assert resp.status_code == 200
+        assert c.get("/api/child/me").status_code == 401
+
+    def test_child_logout_does_not_clear_parent_session(self, client):
+        c, _ = client
+        _setup_child_with_password(c)
+        c.post("/api/child/login", json={
+            "delivery_email": "alex@kids.com", "password": "kidpass99",
+        })
+        c.post("/api/child/logout")
+        assert c.get("/api/me").status_code == 200
+
+    def test_child_me_returns_profile(self, client):
+        c, _ = client
+        _setup_child_with_password(c)
+        c.post("/api/child/login", json={
+            "delivery_email": "alex@kids.com", "password": "kidpass99",
+        })
+        resp = c.get("/api/child/me")
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert data["name"] == "Alex"
+        assert data["age"] == 12
+        assert set(data["topics"]) == {"science", "space"}
+
+    def test_child_me_unauthenticated_returns_401(self, client):
+        c, _ = client
+        assert c.get("/api/child/me").status_code == 401
+
+
+# ─────────────────────────────────────────────────────────────
+# Child profile update — PATCH /api/child/me
+# ─────────────────────────────────────────────────────────────
+
+class TestChildProfile:
+    def _login_child(self, c):
+        _setup_child_with_password(c)
+        c.post("/api/child/login", json={
+            "delivery_email": "alex@kids.com", "password": "kidpass99",
+        })
+
+    def test_patch_name(self, client):
+        c, _ = client
+        self._login_child(c)
+        resp = c.patch("/api/child/me", json={"name": "Alexander"})
+        assert resp.status_code == 200
+        assert c.get("/api/child/me").get_json()["name"] == "Alexander"
+
+    def test_patch_name_empty_returns_400(self, client):
+        c, _ = client
+        self._login_child(c)
+        resp = c.patch("/api/child/me", json={"name": "   "})
+        assert resp.status_code == 400
+
+    def test_patch_topics(self, client):
+        c, _ = client
+        self._login_child(c)
+        resp = c.patch("/api/child/me", json={"topics": ["sports", "health"]})
+        assert resp.status_code == 200
+        assert set(c.get("/api/child/me").get_json()["topics"]) == {"sports", "health"}
+
+    def test_patch_topics_replaces_old_topics(self, client):
+        c, _ = client
+        self._login_child(c)
+        c.patch("/api/child/me", json={"topics": ["arts"]})
+        assert c.get("/api/child/me").get_json()["topics"] == ["arts"]
+
+    def test_patch_unauthenticated_returns_401(self, client):
+        c, _ = client
+        assert c.patch("/api/child/me", json={"name": "Hacker"}).status_code == 401

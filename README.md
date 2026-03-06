@@ -186,6 +186,152 @@ This inserts a demo parent (`parent@demo.com`) and child (Alex, age 12, topics: 
 
 ---
 
+## Parent Guide
+
+Parents are the account holders. Every parent account owns one or more child profiles. The admin web UI is the parent's main interface; the JSON API endpoints below are the underlying operations it relies on (and are also usable directly from any HTTP client or mobile app).
+
+> **Note:** Account registration and child creation are done via the JSON API. Once your account and children exist, day-to-day management (editing profiles, viewing delivery history) is easier through the admin web UI at `/admin/`.
+
+### 1. Register a parent account
+
+```bash
+curl -s -X POST http://localhost:5001/api/register \
+  -H "Content-Type: application/json" \
+  -d '{"email": "you@example.com", "password": "yourpassword", "full_name": "Your Name"}'
+```
+
+A successful response logs you in immediately and returns your new account:
+
+```json
+{"id": 1, "email": "you@example.com", "full_name": "Your Name"}
+```
+
+### 2. Log in (if you registered in a previous session)
+
+```bash
+curl -s -c cookies.txt -X POST http://localhost:5001/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "you@example.com", "password": "yourpassword"}'
+```
+
+Pass `-c cookies.txt` to save the session cookie and `-b cookies.txt` to reuse it in subsequent requests.
+
+### 3. Add a child
+
+```bash
+curl -s -b cookies.txt -X POST http://localhost:5001/api/children \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Alex",
+    "age": 12,
+    "delivery_email": "alex@example.com",
+    "timezone": "America/New_York",
+    "topics": ["science", "space", "nature"]
+  }'
+```
+
+Returns:
+
+```json
+{"id": 1, "name": "Alex", "age": 12, "delivery_email": "alex@example.com", "topics": ["science", "space", "nature"]}
+```
+
+Available topic slugs: `science`, `sports`, `world`, `nature`, `space`, `arts`, `history`, `health`.
+
+### 4. Set a child's login password
+
+This lets your child log in to update their own name and topics. The password must be at least 8 characters.
+
+```bash
+curl -s -b cookies.txt -X PUT http://localhost:5001/api/children/1 \
+  -H "Content-Type: application/json" \
+  -d '{"password": "alexpass99"}'
+```
+
+You can also set it when creating the child by including `"password": "..."` in the `POST /api/children` body above.
+
+### 5. Edit a child's profile
+
+Change any combination of name, age, delivery email, timezone, topics, or password:
+
+```bash
+curl -s -b cookies.txt -X PUT http://localhost:5001/api/children/1 \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Alexander", "topics": ["science", "history"]}'
+```
+
+### 6. Use the admin web UI
+
+For everyday management, the browser UI is easier than curl. Start the web server and open the dashboard:
+
+```bash
+python -c "from kidsnews.api.app import create_app; create_app().run(debug=True, port=5001)"
+```
+
+Open **http://localhost:5001/admin/** and log in with your parent email and password. From there you can:
+- View all your children and their topic subscriptions
+- Edit a child's name, age, email, timezone, and topics
+- Browse past deliveries including the brief text, source articles, and podcast audio
+
+---
+
+## Child Guide
+
+Kids log in with the email address set by their parent and the password their parent created for them.
+
+### Log in
+
+```bash
+curl -s -c kid_cookies.txt -X POST http://localhost:5001/api/child/login \
+  -H "Content-Type: application/json" \
+  -d '{"delivery_email": "alex@example.com", "password": "alexpass99"}'
+```
+
+Returns:
+
+```json
+{"id": 1, "name": "Alex"}
+```
+
+If no password has been set yet: `{"error": "no password set — ask your parent"}`.
+
+### View your profile
+
+```bash
+curl -s -b kid_cookies.txt http://localhost:5001/api/child/me
+```
+
+```json
+{"id": 1, "name": "Alex", "age": 12, "topics": ["science", "space"]}
+```
+
+### Update your name or topics
+
+```bash
+# Change your display name
+curl -s -b kid_cookies.txt -X PATCH http://localhost:5001/api/child/me \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Alexander"}'
+
+# Change your topic interests (replaces the current list)
+curl -s -b kid_cookies.txt -X PATCH http://localhost:5001/api/child/me \
+  -H "Content-Type: application/json" \
+  -d '{"topics": ["sports", "health", "space"]}'
+
+# Change both at once
+curl -s -b kid_cookies.txt -X PATCH http://localhost:5001/api/child/me \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Alexander", "topics": ["history", "arts"]}'
+```
+
+### Log out
+
+```bash
+curl -s -b kid_cookies.txt -X POST http://localhost:5001/api/child/logout
+```
+
+---
+
 ## Running the Pipeline
 
 ### Trigger a brief for one specific child

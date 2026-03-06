@@ -7,13 +7,21 @@
     <h2 class="text-2xl font-bold text-gray-800">Dashboard</h2>
     <p class="text-sm text-gray-500 mt-0.5">Welcome back, {{ parent_name }}</p>
   </div>
+  <a href="{{ url_for('admin.child_new_get') }}"
+     class="inline-flex items-center gap-1.5 bg-blue-800 hover:bg-blue-700 text-white
+            text-sm font-semibold rounded-lg px-4 py-2 transition-colors">
+    + Add Child
+  </a>
 </div>
 
 {% if not children %}
 <div class="bg-white rounded-2xl shadow p-8 text-center text-gray-400">
   <p class="text-4xl mb-3">👦</p>
   <p class="font-medium">No children added yet.</p>
-  <p class="text-sm mt-1">Use the API to add a child profile.</p>
+  <a href="{{ url_for('admin.child_new_get') }}"
+     class="inline-block mt-3 text-sm text-blue-700 hover:underline font-medium">
+    Add your first child →
+  </a>
 </div>
 {% endif %}
 

@@ -15,14 +15,18 @@ class NewsFetcher:
     """Fetches articles from NewsAPI and caches them in the raw_articles table."""
 
     TOPIC_QUERIES: dict[str, str] = {
-        "science":  "science OR discovery OR research OR experiment",
-        "sports":   "sports OR tournament OR championship OR athlete",
-        "world":    "world news OR international OR global",
-        "nature":   "nature OR wildlife OR environment OR animals",
-        "space":    "NASA OR space OR rocket OR planet OR astronomy",
-        "arts":     "art OR music OR movie OR book OR culture",
-        "history":  "history OR ancient OR discovery OR archaeology",
-        "health":   "health OR medicine OR nutrition OR exercise",
+        "space":       "NASA OR space exploration OR rocket launch OR planet OR asteroid OR astronomy",
+        "animals":     "animal discovery OR wildlife OR endangered species OR animal behavior OR creature",
+        "science":     "science discovery OR research breakthrough OR experiment OR scientist OR biology",
+        "technology":  "artificial intelligence OR technology OR robot OR gadget OR coding OR app",
+        "environment": "climate change OR renewable energy OR environment OR pollution OR conservation",
+        "history":     "history OR ancient civilization OR archaeology OR museum OR artifact OR fossil",
+        "sports":      "sports OR championship OR Olympic OR tournament OR athlete OR record",
+        "arts":        "art OR music OR film OR book OR creativity OR award OR performance",
+        "world":       "world news OR international affairs OR global OR United Nations OR summit",
+        "health":      "health OR nutrition OR fitness OR medicine OR mental health OR wellness",
+        "inventions":  "invention OR innovation OR engineering OR new technology OR breakthrough OR patent",
+        "oceans":      "ocean OR marine life OR coral reef OR sea creature OR underwater OR deep sea",
     }
 
     def __init__(self, db_path: str | None = None, client: NewsApiClient | None = None):

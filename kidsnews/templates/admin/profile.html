@@ -1,0 +1,90 @@
+{% extends "admin/base.html" %}
+{% block title %}My Profile — KidsNews Admin{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{{ url_for('admin.dashboard') }}"
+     class="text-sm text-blue-700 hover:underline">&larr; Back to dashboard</a>
+  <h2 class="text-2xl font-bold text-gray-800 mt-2">My Profile</h2>
+</div>
+
+{% if success %}
+<div class="bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg px-4 py-3 mb-5">
+  Profile updated successfully.
+</div>
+{% endif %}
+
+{% if error %}
+<div class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-5">
+  {{ error }}
+</div>
+{% endif %}
+
+<div class="bg-white rounded-2xl shadow p-6">
+  <form method="POST" action="{{ url_for('admin.profile_post') }}">
+
+    <!-- Full name -->
+    <div class="mb-5">
+      <label class="block text-sm font-medium text-gray-700 mb-1" for="full_name">
+        Full Name
+      </label>
+      <input id="full_name" type="text" name="full_name"
+             value="{{ parent.full_name }}" required autofocus
+             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                    focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <!-- Email -->
+    <div class="mb-8">
+      <label class="block text-sm font-medium text-gray-700 mb-1" for="email">
+        Email Address
+      </label>
+      <input id="email" type="email" name="email"
+             value="{{ parent.email }}" required
+             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                    focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <!-- Change password section -->
+    <div class="border-t border-gray-100 pt-6 mb-8">
+      <p class="text-sm font-semibold text-gray-700 mb-4">
+        Change Password
+        <span class="text-gray-400 font-normal">(leave blank to keep current)</span>
+      </p>
+
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1" for="current_password">
+          Current Password
+        </label>
+        <input id="current_password" type="password" name="current_password"
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                      focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1" for="new_password">
+          New Password
+        </label>
+        <input id="new_password" type="password" name="new_password" minlength="8"
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                      focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <p class="text-xs text-gray-400 mt-1">At least 8 characters.</p>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-4 pt-2 border-t border-gray-100">
+      <button type="submit"
+              class="bg-blue-800 hover:bg-blue-700 text-white font-semibold
+                     rounded-lg px-6 py-2.5 text-sm transition-colors">
+        Save Changes
+      </button>
+      <a href="{{ url_for('admin.dashboard') }}"
+         class="text-sm text-gray-500 hover:text-gray-700 underline transition-colors">
+        Cancel
+      </a>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
