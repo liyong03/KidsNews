@@ -66,7 +66,7 @@ class TestSettings:
             s = load_settings()
         assert s.llm_provider == "anthropic"
         assert s.llm_model == "claude-sonnet-4-6"
-        assert s.articles_per_topic == 5
+        assert s.articles_per_topic == 15
         assert s.min_age_score == 3
         assert s.max_articles_in_brief == 6
         assert s.pipeline_hour == 6

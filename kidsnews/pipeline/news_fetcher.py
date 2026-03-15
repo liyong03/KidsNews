@@ -1,5 +1,6 @@
 import hashlib
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 from newsapi import NewsApiClient
@@ -12,21 +13,96 @@ logger = logging.getLogger(__name__)
 
 
 class NewsFetcher:
-    """Fetches articles from NewsAPI and caches them in the raw_articles table."""
+    """Fetches articles from NewsAPI and caches them in the raw_articles table.
+
+    For each topic we call two endpoints:
+      - get_everything  — broad keyword search, sorted by publishedAt (recency-first
+                          for current-events topics) or relevancy (evergreen topics)
+      - get_top_headlines — today's breaking news matching the topic keywords;
+                            used for topics where freshness matters most
+    Results are merged and deduplicated before being persisted.
+    """
 
     TOPIC_QUERIES: dict[str, str] = {
-        "space":       "NASA OR space exploration OR rocket launch OR planet OR asteroid OR astronomy",
-        "animals":     "animal discovery OR wildlife OR endangered species OR animal behavior OR creature",
-        "science":     "science discovery OR research breakthrough OR experiment OR scientist OR biology",
-        "technology":  "artificial intelligence OR technology OR robot OR gadget OR coding OR app",
-        "environment": "climate change OR renewable energy OR environment OR pollution OR conservation",
-        "history":     "history OR ancient civilization OR archaeology OR museum OR artifact OR fossil",
-        "sports":      "sports OR championship OR Olympic OR tournament OR athlete OR record",
-        "arts":        "art OR music OR film OR book OR creativity OR award OR performance",
-        "world":       "world news OR international affairs OR global OR United Nations OR summit",
-        "health":      "health OR nutrition OR fitness OR medicine OR mental health OR wellness",
-        "inventions":  "invention OR innovation OR engineering OR new technology OR breakthrough OR patent",
-        "oceans":      "ocean OR marine life OR coral reef OR sea creature OR underwater OR deep sea",
+        "space":       (
+            "NASA OR SpaceX OR space exploration OR rocket launch OR satellite OR "
+            "planet OR asteroid OR comet OR astronomy OR telescope OR astronaut OR ISS"
+        ),
+        "animals":     (
+            "animal OR wildlife OR endangered species OR animal behavior OR creature OR "
+            "bird OR mammal OR reptile OR insect OR zoo OR conservation OR extinction OR "
+            "migration OR habitat"
+        ),
+        "science":     (
+            "science OR research OR discovery OR experiment OR scientist OR biology OR "
+            "chemistry OR physics OR genetics OR DNA OR vaccine OR climate research OR "
+            "fossil OR evolution OR quantum"
+        ),
+        "technology":  (
+            "artificial intelligence OR AI OR robot OR technology OR gadget OR app OR "
+            "software OR cybersecurity OR electric vehicle OR drone OR smartphone OR "
+            "virtual reality OR augmented reality OR chip OR semiconductor"
+        ),
+        "environment": (
+            "climate change OR global warming OR renewable energy OR solar OR wind power OR "
+            "pollution OR plastic OR deforestation OR wildfire OR flood OR drought OR "
+            "conservation OR carbon OR greenhouse OR biodiversity"
+        ),
+        "history":     (
+            "history OR ancient OR archaeology OR museum OR artifact OR fossil OR "
+            "civilization OR excavation OR ruins OR heritage OR historical OR discovery OR "
+            "dynasty OR empire OR medieval"
+        ),
+        "sports":      (
+            "sports OR championship OR Olympics OR tournament OR athlete OR record OR "
+            "soccer OR football OR basketball OR tennis OR cricket OR swimming OR "
+            "gold medal OR World Cup OR league"
+        ),
+        "arts":        (
+            "art OR music OR film OR movie OR book OR creativity OR award OR performance OR "
+            "theater OR concert OR exhibition OR artist OR musician OR author OR "
+            "animation OR festival"
+        ),
+        "world":       (
+            "war OR conflict OR ceasefire OR peace talks OR diplomacy OR election OR "
+            "protest OR treaty OR sanctions OR humanitarian OR refugee OR crisis OR "
+            "international OR government OR president OR United Nations OR NATO OR "
+            "Iran OR Ukraine OR Gaza OR Middle East OR Africa OR Asia OR Europe"
+        ),
+        "health":      (
+            "health OR medicine OR disease OR vaccine OR nutrition OR fitness OR "
+            "mental health OR wellness OR hospital OR research OR pandemic OR virus OR "
+            "treatment OR cancer OR heart disease OR children health"
+        ),
+        "inventions":  (
+            "invention OR innovation OR engineering OR breakthrough OR patent OR "
+            "prototype OR startup OR design OR solution OR 3D printing OR materials OR "
+            "biotech OR nanotech OR renewable OR new technology"
+        ),
+        "oceans":      (
+            "ocean OR marine OR coral reef OR sea creature OR underwater OR deep sea OR "
+            "shark OR whale OR dolphin OR jellyfish OR submarine OR tsunami OR "
+            "ocean pollution OR plastic waste OR sea level"
+        ),
+    }
+
+    # Topics that benefit most from top-headlines (breaking/current events)
+    TOP_HEADLINES_TOPICS: set[str] = {"world", "sports", "health", "environment", "science"}
+
+    # Per-topic sort order: publishedAt for current events, relevancy for evergreen
+    TOPIC_SORT: dict[str, str] = {
+        "world":       "publishedAt",
+        "sports":      "publishedAt",
+        "health":      "publishedAt",
+        "environment": "publishedAt",
+        "science":     "publishedAt",
+        "technology":  "publishedAt",
+        "space":       "relevancy",
+        "animals":     "relevancy",
+        "history":     "relevancy",
+        "arts":        "relevancy",
+        "inventions":  "relevancy",
+        "oceans":      "relevancy",
     }
 
     def __init__(self, db_path: str | None = None, client: NewsApiClient | None = None):
@@ -38,43 +114,80 @@ class NewsFetcher:
     # ------------------------------------------------------------------
 
     def fetch(self, topics: list[str], date: str) -> list[RawArticle]:
-        """Fetch and cache articles for *topics* published on or after *date* (YYYY-MM-DD).
+        """Fetch and cache articles for *topics* published on or after *date*.
 
-        Articles are deduplicated by URL across topics before being saved.
+        Calls both get_everything (broad search) and get_top_headlines (breaking
+        news) for applicable topics, in parallel across topics.
+        Results are deduplicated by URL.
         Returns the list of RawArticle objects (including already-cached ones).
         """
-        raw_items: list[tuple[dict, str]] = []  # (api_item, topic_slug)
-        seen_urls: set[str] = set()
+        with ThreadPoolExecutor(max_workers=min(len(topics), 5)) as pool:
+            topic_results = list(pool.map(
+                lambda t: self._fetch_topic(t, date), topics
+            ))
 
-        for topic in topics:
-            for item in self._call_api(topic, date):
+        raw_items: list[tuple[dict, str]] = []
+        seen_urls: set[str] = set()
+        for items in topic_results:
+            for item, topic in items:
                 url = item.get("url", "")
                 if url and url not in seen_urls:
                     seen_urls.add(url)
                     raw_items.append((item, topic))
 
+        logger.info("Fetched %d unique articles across %d topics", len(raw_items), len(topics))
         return self._save_and_return(raw_items)
+
+    def _fetch_topic(self, topic: str, date: str) -> list[tuple[dict, str]]:
+        """Fetch all articles for a single topic (everything + top_headlines)."""
+        results: list[tuple[dict, str]] = []
+        for item in self._fetch_everything(topic, date):
+            results.append((item, topic))
+        if topic in self.TOP_HEADLINES_TOPICS:
+            for item in self._fetch_top_headlines(topic):
+                results.append((item, topic))
+        return results
 
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
 
-    def _call_api(self, slug: str, date: str) -> list[dict]:
-        """Call NewsAPI for a single topic slug. Returns raw article dicts."""
+    def _fetch_everything(self, slug: str, date: str) -> list[dict]:
+        """Call get_everything for a single topic slug."""
         query = self.TOPIC_QUERIES.get(slug, slug)
-        # Fetch from the day before so early-morning runs always find articles
-        from_date = (datetime.fromisoformat(date) - timedelta(days=1)).strftime("%Y-%m-%d")
+        sort_by = self.TOPIC_SORT.get(slug, "publishedAt")
+        from_date = (datetime.fromisoformat(date) - timedelta(days=2)).strftime("%Y-%m-%d")
         try:
             response = self.client.get_everything(
                 q=query,
                 language="en",
-                sort_by="relevancy",
+                sort_by=sort_by,
                 page_size=settings.articles_per_topic,
                 from_param=from_date,
             )
-            return response.get("articles") or []
+            articles = response.get("articles") or []
+            logger.debug("get_everything '%s': %d articles", slug, len(articles))
+            return articles
         except Exception as exc:
-            logger.warning("NewsAPI error for topic '%s': %s", slug, exc)
+            logger.warning("NewsAPI get_everything error for topic '%s': %s", slug, exc)
+            return []
+
+    def _fetch_top_headlines(self, slug: str) -> list[dict]:
+        """Call get_top_headlines for a topic to capture today's breaking news."""
+        query = self.TOPIC_QUERIES.get(slug, slug)
+        # Top-headlines supports shorter queries; use the first 3 OR-clauses to avoid errors
+        short_query = " OR ".join(query.split(" OR ")[:4]).strip()
+        try:
+            response = self.client.get_top_headlines(
+                q=short_query,
+                language="en",
+                page_size=min(settings.articles_per_topic, 10),
+            )
+            articles = response.get("articles") or []
+            logger.debug("get_top_headlines '%s': %d articles", slug, len(articles))
+            return articles
+        except Exception as exc:
+            logger.warning("NewsAPI get_top_headlines error for topic '%s': %s", slug, exc)
             return []
 
     def _save_and_return(self, items: list[tuple[dict, str]]) -> list[RawArticle]:
@@ -120,7 +233,11 @@ class NewsFetcher:
                     result.append(RawArticle(
                         id=row["id"],
                         news_api_id=row["news_api_id"],
-                        topic_slug=row["topic_slug"],
+                        # Use the intended fetch topic, not the cached DB slug.
+                        # An article may have been cached under a different topic
+                        # from a previous run; using 'slug' ensures per-topic
+                        # selection works correctly for this child.
+                        topic_slug=slug,
                         title=row["title"],
                         url=row["url"],
                         source_name=row["source_name"] or "",

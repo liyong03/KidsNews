@@ -39,9 +39,13 @@ def main() -> None:
         "--dry-run", action="store_true",
         help="Generate the brief and podcast but skip sending the email",
     )
+    parser.add_argument(
+        "--force", action="store_true",
+        help="Delete and regenerate an existing delivery for this date",
+    )
     args = parser.parse_args()
 
-    runner = PipelineRunner(dry_run=args.dry_run)
+    runner = PipelineRunner(dry_run=args.dry_run, force=args.force)
 
     if args.all:
         deliveries = runner.run_all_active_children(args.date)

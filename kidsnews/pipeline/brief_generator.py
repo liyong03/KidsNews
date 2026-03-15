@@ -27,9 +27,13 @@ GENERATE_BRIEF_TOOL: dict = {
             "audio_script": {
                 "type": "string",
                 "description": (
-                    "The brief rewritten as natural spoken prose — "
-                    "no markdown symbols (#, **, -, ---). "
-                    "Use sentence transitions instead of bullet points."
+                    "A spoken podcast script covering every article — "
+                    "no markdown symbols (#, **, -, ---, [links]). "
+                    "Target {audio_words} words. "
+                    "Expand each story with extra detail, vivid comparisons, and "
+                    "questions that make listeners think. Use lively transitions "
+                    "('Up next…', 'Here's a wild one…', 'And to finish…'). "
+                    "Open with a warm greeting and close with an encouraging sign-off."
                 ),
             },
             "word_of_day":    {"type": "string", "description": "A single vocabulary word from today's news."},
@@ -50,22 +54,23 @@ Guidelines:
 - Target Flesch-Kincaid Grade 6–8 (clear, engaging, not condescending)
 - Use analogies to school, sports, games, or everyday life
 - Be enthusiastic — this should feel like a highlight reel, not homework
-- Aim for ~1,200 words total (about 6 minutes to read)
+- Aim for ~{target_words} words total
 
 Required structure for markdown_text:
 ## Good Morning, {name}! Today is {date}.
 *(One exciting hook sentence about the biggest story)*
 
 ### Today's Top Story
-*(~200 words on the most important approved article)*
+*(~200 words on the most interesting approved article)*
 [Read the full story →](URL_OF_ARTICLE_USED)
 
 ### In The News Today
-*(3–4 sub-sections, ~120 words each, each with a ### sub-heading — use ### not ####)*
+*({news_count} sub-sections — one for EVERY remaining article except the last one — ~120 words each)*
+*(Give each sub-section its own bold title on the same line, like: **Title** — story here)*
 *(End EACH sub-section with a [Read more →](URL_OF_THAT_ARTICLE) link on its own line)*
 
 ### Cool Corner
-*(The lightest / most fun article, ~100 words, upbeat tone)*
+*(Use the last remaining article, ~100 words, upbeat tone)*
 [Read more →](URL_OF_ARTICLE_USED)
 
 ### Word of the Day
@@ -74,16 +79,37 @@ Required structure for markdown_text:
 ### Think About It
 *(One open-ended question connecting today's news to the reader's life)*
 
-IMPORTANT: Every story section (Top Story, each news sub-section, Cool Corner) MUST end
-with a markdown link [Read the full story →](url) or [Read more →](url) pointing to the
-exact URL of the source article used for that section. Use the URLs provided in the article list.
+CRITICAL: You are given {total} articles. You MUST use ALL {total} of them — one per section.
+- Today's Top Story = 1 article
+- In The News Today = {news_count} articles (one sub-section each)
+- Cool Corner = 1 article
+Do NOT skip or combine any article. Every article gets its own section with a link.
 
-For the audio_script: rewrite the entire brief as flowing spoken sentences.
-Remove all markdown formatting and links. Add spoken transitions ("Next up…", "And finally…").
+Every story section MUST end with a markdown link pointing to the exact URL of that article.
+
+For the audio_script:
+- Target exactly {audio_words} words (this is non-negotiable — count carefully)
+- Cover every article; spend ~{audio_words_per_article} words on each story
+- DO NOT just copy the markdown — expand each story with richer detail, vivid analogies,
+  and rhetorical questions ("Can you imagine…?", "Here's the cool part…")
+- Open with "Good morning, {name}! Welcome to your KidsNews daily brief."
+- Close with an encouraging sign-off ("That's all for today — stay curious!")
+- No markdown symbols, no URLs, no bullet points
 """
 
 
+import copy
 from dataclasses import dataclass
+
+
+def _tool_with_audio_words(audio_words: int) -> dict:
+    """Return a copy of GENERATE_BRIEF_TOOL with the audio_words target filled in."""
+    tool = copy.deepcopy(GENERATE_BRIEF_TOOL)
+    desc = tool["input_schema"]["properties"]["audio_script"]["description"]
+    tool["input_schema"]["properties"]["audio_script"]["description"] = desc.format(
+        audio_words=audio_words
+    )
+    return tool
 
 
 @dataclass
@@ -108,14 +134,33 @@ class BriefGenerator:
         child: Child,
         date: str,
     ) -> BriefOutput:
-        system = SYSTEM_PROMPT.format(name=child.name, age=child.age, date=date)
+        total = len(articles)
+        # Top Story (1) + Cool Corner (1) = 2 fixed; rest go into "In The News"
+        news_count = max(total - 2, 1)
+        target_words = 400 + total * 130          # markdown brief scales with articles
+        # Audio: 150-word intro/outro + ~130 words per article ≈ 5-6 min at 130 wpm
+        audio_words = 150 + total * 130
+        audio_words_per_article = audio_words // total
+        system = SYSTEM_PROMPT.format(
+            name=child.name,
+            age=child.age,
+            date=date,
+            total=total,
+            news_count=news_count,
+            target_words=target_words,
+            audio_words=audio_words,
+            audio_words_per_article=audio_words_per_article,
+        )
         user_content = self._build_prompt(articles)
+
+        # Stamp dynamic counts into the tool description so the LLM sees them
+        tool = _tool_with_audio_words(audio_words)
 
         response = self.llm.complete(
             system=system,
             messages=[{"role": "user", "content": user_content}],
-            tools=[GENERATE_BRIEF_TOOL],
-            max_tokens=4096,
+            tools=[tool],
+            max_tokens=6000,
         )
 
         return self._parse_response(response)

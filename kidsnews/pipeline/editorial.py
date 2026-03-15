@@ -39,30 +39,40 @@ RATE_ARTICLES_TOOL: dict = {
 }
 
 SYSTEM_PROMPT = """\
-You are a child safety editor for a news app aimed at kids aged 10–14.
+You are a child safety editor for a news app aimed at kids aged 6–14.
 
 For each article, rate:
 
 1. is_safe (true/false)
-   Mark FALSE if the article contains:
-   - Graphic violence or detailed descriptions of injury/death
+   Mark FALSE only if the article contains:
+   - Graphic or gory descriptions of injury, death, or violence
    - Sexual content or adult relationships
    - Detailed descriptions of drugs, crime methods, or self-harm
-   - Deeply traumatic content unsuitable for children
+   - Deeply traumatic content with no educational value for children
 
-2. age_score (1–5) — how engaging and appropriate for a curious 12-year-old?
-   5 = Perfect: exciting, educational, easy to understand (space, animals, science wins)
-   4 = Good: interesting but needs a little context
-   3 = Acceptable: relevant but dry or mildly complex
-   2 = Poor: heavy jargon, purely political, or adult-focused
-   1 = Not suitable: incomprehensible without significant adult context
+   Mark TRUE for age-appropriate coverage of:
+   - Wars, conflicts, and geopolitical events reported factually (e.g. "fighting continues",
+     "ceasefire agreed") WITHOUT graphic casualty details or disturbing imagery descriptions
+   - Natural disasters reported factually
+   - Political events, elections, and protests described at a high level
+   - Any topic from science, sports, nature, health, arts, history, technology
 
-3. simplified_headline — rewrite the headline in plain language a 12-year-old would understand.
+2. age_score (1–5) — how engaging and appropriate for a curious kid of the given age?
+   5 = Perfect: exciting, educational, clearly explained (space, animals, science, world events)
+   4 = Good: interesting and accessible with a little context
+   3 = Acceptable: relevant but dry, or needs some background knowledge
+   2 = Poor: heavy jargon, purely technical, or requires adult-level context
+   1 = Not suitable: incomprehensible or entirely adult-focused
+
+3. simplified_headline — rewrite the headline in plain, friendly language a child would understand.
+   For world events, explain the "why it matters" briefly in the headline.
 
 4. flag_reason — brief explanation if is_safe is false (otherwise omit).
 
-KEEP: natural disasters (factual), mild political events, sports, science, nature, health tips.
-FLAG: graphic crime details, war casualty counts, explicit trauma, adult content.\
+KEEP: world events reported factually, conflicts with diplomatic context, elections, protests,
+      natural disasters, sports, science discoveries, animal stories, health tips, inventions.
+FLAG: graphic violence descriptions, explicit gore, sexual content, detailed crime methods,
+      self-harm instructions, deeply traumatic content with no educational purpose.\
 """
 
 
@@ -150,10 +160,12 @@ class EditorialEngine:
         ratings: list[EditorialRating],
         max_articles: int,
     ) -> list[RawArticle]:
-        rating_map = {r.raw_article_id: r for r in ratings}
+        from collections import defaultdict
+
         article_map = {a.id: a for a in articles}
 
-        scored: list[tuple[int, RawArticle]] = []
+        # Build approved pool sorted by age_score descending
+        approved: list[tuple[int, RawArticle]] = []
         for rating in ratings:
             if not rating.is_safe:
                 continue
@@ -161,7 +173,38 @@ class EditorialEngine:
                 continue
             article = article_map.get(rating.raw_article_id)
             if article:
-                scored.append((rating.age_score, article))
+                approved.append((rating.age_score, article))
 
-        scored.sort(key=lambda x: x[0], reverse=True)
-        return [article for _, article in scored[:max_articles]]
+        if not approved:
+            return []
+
+        approved.sort(key=lambda x: x[0], reverse=True)
+
+        # Group by topic, score-ordered within each group
+        topic_pools: dict[str, list[tuple[int, RawArticle]]] = defaultdict(list)
+        for score, article in approved:
+            topic_pools[article.topic_slug].append((score, article))
+
+        # Phase 1: guarantee exactly one best article per topic — no cap.
+        # Topics ordered by their best score so the strongest topics lead the brief.
+        topics_by_best = sorted(
+            topic_pools.keys(), key=lambda t: topic_pools[t][0][0], reverse=True
+        )
+        selected: list[RawArticle] = []
+        selected_ids: set[int] = set()
+
+        for topic in topics_by_best:
+            best_article = topic_pools[topic][0][1]
+            selected.append(best_article)
+            selected_ids.add(best_article.id)
+
+        # Phase 2: fill any remaining slots (up to max_articles) with the
+        # best unselected articles, in case max_articles > num_topics.
+        for _, article in approved:
+            if len(selected) >= max_articles:
+                break
+            if article.id not in selected_ids:
+                selected.append(article)
+                selected_ids.add(article.id)
+
+        return selected

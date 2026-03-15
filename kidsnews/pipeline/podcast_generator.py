@@ -1,4 +1,5 @@
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from openai import OpenAI
@@ -23,7 +24,9 @@ class PodcastGenerator:
     def generate(self, audio_script: str, child_id: int, date: str) -> str:
         """Synthesise audio_script and save as MP3. Returns the file path."""
         chunks = self._chunk_text(audio_script)
-        audio_bytes = b"".join(self._synthesize_chunk(c) for c in chunks)
+        with ThreadPoolExecutor(max_workers=min(len(chunks), 4)) as pool:
+            audio_parts = list(pool.map(self._synthesize_chunk, chunks))
+        audio_bytes = b"".join(audio_parts)
 
         path = Path(settings.audio_dir) / f"{child_id}_{date}.mp3"
         path.parent.mkdir(parents=True, exist_ok=True)

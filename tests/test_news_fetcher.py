@@ -105,11 +105,12 @@ class TestFetchHappyPath:
         science_item = _make_api_item(SAMPLE_ARTICLES[1])  # science (different URL)
 
         mock_client = MagicMock()
-        # Return different articles per topic
-        mock_client.get_everything.side_effect = [
-            {"articles": [space_item]},
-            {"articles": [science_item]},
-        ]
+        # Use function-based side_effect so order doesn't matter with parallel fetch
+        def _get_everything(q, **kwargs):
+            if "NASA" in q:
+                return {"articles": [space_item]}
+            return {"articles": [science_item]}
+        mock_client.get_everything.side_effect = _get_everything
 
         fetcher = NewsFetcher(db_path=tmp_db, client=mock_client)
         articles = fetcher.fetch(["space", "science"], "2026-02-23")

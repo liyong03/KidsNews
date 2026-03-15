@@ -75,7 +75,7 @@ def load_settings() -> Settings:
         from_email=_get("FROM_EMAIL", "brief@kidsnews.app"),
         database_path=_get("DATABASE_PATH", "./kidsnews.db"),
         audio_dir=_get("AUDIO_DIR", "./audio"),
-        articles_per_topic=int(_get("ARTICLES_PER_TOPIC", "5")),
+        articles_per_topic=int(_get("ARTICLES_PER_TOPIC", "15")),
         min_age_score=int(_get("MIN_AGE_SCORE", "3")),
         max_articles_in_brief=int(_get("MAX_ARTICLES_IN_BRIEF", "6")),
         tts_voice=_get("TTS_VOICE", "nova"),

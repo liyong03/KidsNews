@@ -24,31 +24,49 @@ def _now() -> str:
 class PipelineRunner:
     """Orchestrates the full pipeline for one child per day."""
 
-    def __init__(self, db_path: str | None = None, dry_run: bool = False):
+    def __init__(self, db_path: str | None = None, dry_run: bool = False,
+                 force: bool = False):
         self.db_path = db_path or settings.database_path
         self.dry_run = dry_run
+        self.force = force
 
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
 
-    def run_for_child(self, child_id: int, date: str) -> Delivery:
-        """Run the full pipeline for one child. Returns the Delivery record."""
+    def run_for_child(self, child_id: int, date: str,
+                      prefetched_articles: list[RawArticle] | None = None) -> Delivery:
+        """Run the full pipeline for one child. Returns the Delivery record.
+
+        If *prefetched_articles* is provided, filters them by the child's
+        topics instead of calling NewsAPI again.
+        """
         child = get_child_with_topics(child_id, self.db_path)
         if not child:
             raise ValueError(f"Child with id={child_id} not found.")
 
         delivery = self._get_or_create_delivery(child_id, date)
         if delivery.status in ("sent", "skipped"):
-            logger.info("Delivery already %s for child=%s date=%s — skipping.",
-                        delivery.status, child_id, date)
-            return delivery
+            if self.force:
+                logger.info("Force-replacing %s delivery for child=%s date=%s.",
+                            delivery.status, child_id, date)
+                self._delete_delivery(delivery.id)
+                delivery = self._get_or_create_delivery(child_id, date)
+            else:
+                logger.info("Delivery already %s for child=%s date=%s — skipping.",
+                            delivery.status, child_id, date)
+                return delivery
 
         self._update_delivery(delivery.id, status="generating", started_at=_now())
 
         try:
-            # 1 — Fetch news
-            articles = NewsFetcher(db_path=self.db_path).fetch(child.topics, date)
+            # 1 — Fetch news (use prefetched if available)
+            if prefetched_articles is not None:
+                child_topic_set = set(child.topics)
+                articles = [a for a in prefetched_articles
+                            if a.topic_slug in child_topic_set]
+            else:
+                articles = NewsFetcher(db_path=self.db_path).fetch(child.topics, date)
 
             # 2 — Rate and select
             llm = get_llm_provider()
@@ -99,11 +117,29 @@ class PipelineRunner:
             )
 
     def run_all_active_children(self, date: str, max_workers: int | None = None) -> list[Delivery]:
-        """Run the pipeline for every active child using a thread pool."""
+        """Run the pipeline for every active child using a thread pool.
+
+        News is pre-fetched once for all unique topics across children,
+        then filtered per-child to avoid redundant API calls.
+        """
         with get_db(self.db_path) as conn:
             child_ids = [r["id"] for r in conn.execute(
                 "SELECT id FROM children WHERE is_active = 1"
             ).fetchall()]
+
+        # Pre-fetch: gather all unique topics across all children
+        all_topics: set[str] = set()
+        for cid in child_ids:
+            child = get_child_with_topics(cid, self.db_path)
+            if child:
+                all_topics.update(child.topics)
+
+        prefetched: list[RawArticle] = []
+        if all_topics:
+            logger.info("Pre-fetching news for %d unique topics", len(all_topics))
+            prefetched = NewsFetcher(db_path=self.db_path).fetch(
+                list(all_topics), date
+            )
 
         workers = max_workers or settings.pipeline_max_workers
         logger.info(
@@ -114,7 +150,7 @@ class PipelineRunner:
         deliveries: list[Delivery] = []
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futures = {
-                pool.submit(self.run_for_child, cid, date): cid
+                pool.submit(self.run_for_child, cid, date, prefetched): cid
                 for cid in child_ids
             }
             for future in as_completed(futures):
@@ -186,6 +222,11 @@ class PipelineRunner:
             email_message_id=row["email_message_id"], error_message=row["error_message"],
             started_at=row["started_at"], completed_at=row["completed_at"],
         )
+
+    def _delete_delivery(self, delivery_id: int) -> None:
+        with get_db(self.db_path) as conn:
+            conn.execute("DELETE FROM delivery_articles WHERE delivery_id = ?", (delivery_id,))
+            conn.execute("DELETE FROM deliveries WHERE id = ?", (delivery_id,))
 
     def _save_ratings(self, ratings: list[EditorialRating]) -> None:
         with get_db(self.db_path) as conn:
